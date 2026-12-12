@@ -24,7 +24,7 @@ jobs:
           java-version: "21"
 
       - name: Set up Android SDK & Accept Licenses
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Accept Android SDK Licenses
         shell: bash
