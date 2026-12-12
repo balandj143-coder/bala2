@@ -141,10 +141,14 @@ fun DownloadAppScreen(
             Button(
                 onClick = {
                     val url = latest?.downloadUrl.orEmpty()
-                    if (url.startsWith("http") && !url.contains("example.com")) {
+                    val isRealRemoteApk = url.startsWith("http") &&
+                        !url.contains("example.com") &&
+                        !url.contains("ais-dev-") &&
+                        !url.contains("ais-pre-")
+                    if (isRealRemoteApk) {
                         AppUtils.downloadApkFromUrl(context, url, displayVersion)
                     } else {
-                        // Save the actual signed installable APK from device package directly to Downloads
+                        // Export the real signed installable APK directly to Downloads
                         AppUtils.exportOrShareInstalledApk(context, displayVersion, shareSheet = false)
                     }
                 },

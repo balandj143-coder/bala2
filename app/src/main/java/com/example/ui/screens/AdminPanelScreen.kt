@@ -780,7 +780,7 @@ private fun AdminApkCenterTab(
     var versionCodeStr by remember { mutableStateOf((installed.versionCode + 1L).toString()) }
     var buildType by remember { mutableStateOf("RELEASE_APK") }
     var releaseDate by remember { mutableStateOf("2026-12-12") }
-    var downloadUrl by remember { mutableStateOf("https://ais-dev-2dnaluicbkscix4ytnuser-940654728004.asia-east1.run.app/downloads/rj-coaching-classes-v1.0.1.apk") }
+    var downloadUrl by remember { mutableStateOf("https://github.com/balandj143-coder/bala2/releases/latest/download/rj-coaching-classes.apk") }
     var whatsNew by remember { mutableStateOf("New UPSSSC PET & SSC mock tests, improved score calculator & bug fixes.") }
     var buildStatus by remember { mutableStateOf("") }
 

@@ -84,6 +84,7 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: R.J Coaching Classes v1.0.${{ github.run_number }}
+          make_latest: true
           body: |
             Automated Android build for **R.J Coaching Classes** (`com.aistudio.rjcoaching.xkpmqz`).
             - Direct APK: `rj-coaching-classes.apk`
