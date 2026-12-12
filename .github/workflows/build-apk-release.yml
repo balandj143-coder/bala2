@@ -70,7 +70,7 @@ jobs:
           keytool -list -v -keystore debug.keystore -storepass android | grep -E "SHA1:|SHA256:" || true
 
       - name: Build Debug APK and App Bundle (AAB)
-        run: ./gradlew :app:assembleDebug :app:bundleDebug --no-daemon --stacktrace
+        run: ./gradlew :app:assembleDebug :app:bundleDebug -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" --no-daemon --stacktrace
 
       - name: Build Signed Release APK & AAB (if upload keystore secrets configured)
         env:
@@ -80,7 +80,7 @@ jobs:
         run: |
           if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-            KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks" ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
+            KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks" ./gradlew :app:assembleRelease :app:bundleRelease -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" --no-daemon --stacktrace
           else
             echo "Release keystore secrets not configured; using signed debug APK & AAB."
           fi
