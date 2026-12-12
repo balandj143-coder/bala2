@@ -17,14 +17,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21 (Required by AGP 9 & Gradle 9)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK & Accept Licenses
         uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses
+        shell: bash
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -35,16 +43,20 @@ jobs:
           base64 -d debug.keystore.base64 > debug.keystore
 
       - name: Build Debug APK and App Bundle (AAB)
-        run: ./gradlew :app:assembleDebug :app:bundleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug :app:bundleDebug --no-daemon --stacktrace
 
       - name: Build Signed Release APK & AAB (if upload keystore secrets configured)
-        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
         env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > my-upload-key.jks
-          KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks" ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks" ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
+          else
+            echo "Release keystore secrets not configured; using signed debug APK & AAB."
+          fi
 
       - name: Prepare Release Assets
         run: |
