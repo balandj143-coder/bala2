@@ -1,0 +1,562 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.get('email', '') == 'balandj143@gmail.com' && request.auth.token.get('email_verified', false) == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStringListBounded(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // 1. User Profiles (PII isolated to owner & admin)
+    function isValidUserProfile(data) {
+      return isStringBounded(data.userId, 1, 128) &&
+             isStringBounded(data.displayName, 1, 80) &&
+             (!('email' in data) || isStringBounded(data.email, 0, 120)) &&
+             (!('phone' in data) || isStringBounded(data.phone, 0, 20)) &&
+             (!('targetExam' in data) || isStringBounded(data.targetExam, 0, 60)) &&
+             (!('qualification' in data) || isStringBounded(data.qualification, 0, 80)) &&
+             data.language in ['hi', 'en'] &&
+             (!('photoUrl' in data) || isStringBounded(data.photoUrl, 0, 500)) &&
+             isStringListBounded(data.enrolledSeriesIds, 50) &&
+             data.totalScore is number && data.totalScore >= 0 &&
+             data.testsTaken is int && data.testsTaken >= 0;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'language', 'enrolledSeriesIds', 'totalScore', 'testsTaken', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'targetExam', 'qualification', 'language', 'photoUrl', 'enrolledSeriesIds', 'totalScore', 'testsTaken', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       (isOwner(userId) || isAdmin()) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'targetExam', 'qualification', 'language', 'photoUrl', 'enrolledSeriesIds', 'totalScore', 'testsTaken', 'updatedAt'])
+                       );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Custom Tests subcollection
+      function isValidCustomTest(data) {
+        return isStringBounded(data.userId, 1, 128) &&
+               isStringBounded(data.title, 1, 120) &&
+               isStringBounded(data.examTag, 1, 60) &&
+               isStringBounded(data.subject, 1, 60) &&
+               data.questionIds is list && data.questionIds.size() >= 1 && data.questionIds.size() <= 100 && data.questionIds[0] is string &&
+               data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 300 &&
+               data.negativeMarking is number && data.negativeMarking >= 0 && data.negativeMarking <= 5;
+      }
+
+      match /custom_tests/{testId} {
+        allow get: if isValidId(testId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(testId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'examTag', 'subject', 'questionIds', 'durationMinutes', 'negativeMarking', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'examTag', 'subject', 'questionIds', 'durationMinutes', 'negativeMarking', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidCustomTest(incoming());
+
+        allow update: if isValidId(testId) &&
+                         isOwner(userId) &&
+                         isValidCustomTest(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'examTag', 'subject', 'questionIds', 'durationMinutes', 'negativeMarking', 'updatedAt']);
+
+        allow delete: if isValidId(testId) && isOwner(userId);
+      }
+
+      // Study Timetable subcollection
+      function isValidTimetableSlot(data) {
+        return isStringBounded(data.userId, 1, 128) &&
+               isStringBounded(data.dayOfWeek, 1, 30) &&
+               isStringBounded(data.timeSlot, 1, 40) &&
+               isStringBounded(data.subject, 1, 80) &&
+               isStringBounded(data.topic, 0, 200) &&
+               data.completed is bool;
+      }
+
+      match /timetable/{slotId} {
+        allow get: if isValidId(slotId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(slotId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'dayOfWeek', 'timeSlot', 'subject', 'topic', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dayOfWeek', 'timeSlot', 'subject', 'topic', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidTimetableSlot(incoming());
+
+        allow update: if isValidId(slotId) &&
+                         isOwner(userId) &&
+                         isValidTimetableSlot(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['dayOfWeek', 'timeSlot', 'subject', 'topic', 'completed', 'updatedAt']);
+
+        allow delete: if isValidId(slotId) && isOwner(userId);
+      }
+    }
+
+    // 2. Admin Roles
+    function isValidAdminRole(data) {
+      return isStringBounded(data.uid, 1, 128) &&
+             isStringBounded(data.email, 3, 120) &&
+             isStringBounded(data.name, 1, 80) &&
+             data.role in ['SUPER_ADMIN', 'CONTENT_ADMIN'] &&
+             isStringBounded(data.addedBy, 1, 128);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) &&
+                       isAdmin() &&
+                       incoming().uid == adminUid &&
+                       incoming().keys().hasAll(['uid', 'email', 'name', 'role', 'addedBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['uid', 'email', 'name', 'role', 'addedBy', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidAdminRole(incoming());
+      allow update: if isValidId(adminUid) &&
+                       isAdmin() &&
+                       isValidAdminRole(incoming()) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // 3. Test Series Catalog
+    function isValidTestSeries(data) {
+      return isStringBounded(data.title, 1, 150) &&
+             isStringBounded(data.titleHi, 1, 150) &&
+             data.category in ['PET', 'WEEKLY_FREE', 'PAID', 'SUBJECT', 'CHAPTER', 'FULL_MOCK', 'QUIZ'] &&
+             isStringBounded(data.examTag, 1, 60) &&
+             (!('description' in data) || isStringBounded(data.description, 0, 500)) &&
+             (!('descriptionHi' in data) || isStringBounded(data.descriptionHi, 0, 500)) &&
+             data.priceInr is int && data.priceInr >= 0 && data.priceInr <= 50000 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 300 &&
+             data.marksPerQuestion is number && data.marksPerQuestion > 0 && data.marksPerQuestion <= 10 &&
+             data.negativeMarking is number && data.negativeMarking >= 0 && data.negativeMarking <= 5 &&
+             data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 500 &&
+             data.paidSeries is bool &&
+             data.published is bool &&
+             isStringBounded(data.createdBy, 1, 128);
+    }
+
+    match /test_series/{seriesId} {
+      allow get: if isSignedIn() && isValidId(seriesId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+      allow create: if isValidId(seriesId) &&
+                       isAdmin() &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'titleHi', 'category', 'examTag', 'priceInr', 'durationMinutes', 'marksPerQuestion', 'negativeMarking', 'questionCount', 'paidSeries', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'titleHi', 'category', 'examTag', 'description', 'descriptionHi', 'priceInr', 'durationMinutes', 'marksPerQuestion', 'negativeMarking', 'questionCount', 'paidSeries', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidTestSeries(incoming());
+      allow update: if isValidId(seriesId) &&
+                       isAdmin() &&
+                       isValidTestSeries(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isValidId(seriesId) && isAdmin();
+    }
+
+    // 4. Question Bank
+    function isValidQuestion(data) {
+      return isStringBounded(data.seriesId, 1, 128) &&
+             isStringBounded(data.subject, 1, 80) &&
+             isStringBounded(data.chapter, 1, 100) &&
+             isStringBounded(data.questionText, 1, 1000) &&
+             (!('questionTextHi' in data) || isStringBounded(data.questionTextHi, 0, 1000)) &&
+             data.options is list && data.options.size() == 4 && data.options[0] is string &&
+             (!('optionsHi' in data) || isStringListBounded(data.optionsHi, 4)) &&
+             data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+             (!('explanation' in data) || isStringBounded(data.explanation, 0, 1500)) &&
+             (!('explanationHi' in data) || isStringBounded(data.explanationHi, 0, 1500)) &&
+             data.difficulty in ['EASY', 'MEDIUM', 'HARD'] &&
+             data.active is bool &&
+             isStringBounded(data.createdBy, 1, 128);
+    }
+
+    match /questions/{questionId} {
+      allow get: if isSignedIn() && isValidId(questionId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+      allow create: if isValidId(questionId) &&
+                       isAdmin() &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['seriesId', 'subject', 'chapter', 'questionText', 'options', 'correctIndex', 'difficulty', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['seriesId', 'subject', 'chapter', 'questionText', 'questionTextHi', 'options', 'optionsHi', 'correctIndex', 'explanation', 'explanationHi', 'difficulty', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidQuestion(incoming());
+      allow update: if isValidId(questionId) &&
+                       isAdmin() &&
+                       isValidQuestion(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isValidId(questionId) && isAdmin();
+    }
+
+    // 5. Test Attempts
+    function isValidTestAttempt(data) {
+      return isStringBounded(data.userId, 1, 128) &&
+             isStringBounded(data.studentName, 1, 80) &&
+             isStringBounded(data.seriesId, 1, 128) &&
+             isStringBounded(data.seriesTitle, 1, 150) &&
+             isStringBounded(data.examTag, 1, 60) &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 500 &&
+             data.correctCount is int && data.correctCount >= 0 &&
+             data.wrongCount is int && data.wrongCount >= 0 &&
+             data.unattemptedCount is int && data.unattemptedCount >= 0 &&
+             (data.correctCount + data.wrongCount + data.unattemptedCount) == data.totalQuestions &&
+             data.marksPerQuestion is number && data.marksPerQuestion > 0 &&
+             data.negativeMarking is number && data.negativeMarking >= 0 &&
+             data.totalMarks is number &&
+             data.maxMarks is number && data.maxMarks > 0 &&
+             data.percentage is number && data.percentage >= -100 && data.percentage <= 100 &&
+             data.timeTakenSeconds is int && data.timeTakenSeconds >= 0;
+    }
+
+    match /test_attempts/{attemptId} {
+      allow get: if isValidId(attemptId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(attemptId) &&
+                       isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'seriesId', 'seriesTitle', 'examTag', 'totalQuestions', 'correctCount', 'wrongCount', 'unattemptedCount', 'marksPerQuestion', 'negativeMarking', 'totalMarks', 'maxMarks', 'percentage', 'timeTakenSeconds', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'seriesId', 'seriesTitle', 'examTag', 'totalQuestions', 'correctCount', 'wrongCount', 'unattemptedCount', 'marksPerQuestion', 'negativeMarking', 'totalMarks', 'maxMarks', 'percentage', 'timeTakenSeconds', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidTestAttempt(incoming());
+      allow update: if isValidId(attemptId) && isAdmin() && isValidTestAttempt(incoming()) && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(attemptId) && isAdmin();
+    }
+
+    // 6. Leaderboard (Non-PII public rankings)
+    function isValidLeaderboardEntry(data) {
+      return isStringBounded(data.userId, 1, 128) &&
+             isStringBounded(data.studentName, 1, 80) &&
+             isStringBounded(data.examTag, 1, 60) &&
+             isStringBounded(data.seriesId, 1, 128) &&
+             isStringBounded(data.seriesTitle, 1, 150) &&
+             data.bestMarks is number &&
+             data.bestPercentage is number && data.bestPercentage >= -100 && data.bestPercentage <= 100 &&
+             data.testsCompleted is int && data.testsCompleted >= 1 &&
+             data.publicVisible is bool;
+    }
+
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId) && isSignedIn() && (existing().publicVisible == true || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.publicVisible == true || resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(entryId) &&
+                       isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'examTag', 'seriesId', 'seriesTitle', 'bestMarks', 'bestPercentage', 'testsCompleted', 'publicVisible', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'examTag', 'seriesId', 'seriesTitle', 'bestMarks', 'bestPercentage', 'testsCompleted', 'publicVisible', 'updatedAt']) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidLeaderboardEntry(incoming());
+      allow update: if isValidId(entryId) &&
+                       isSignedIn() &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'examTag', 'seriesId', 'seriesTitle', 'bestMarks', 'bestPercentage', 'testsCompleted', 'publicVisible', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // 7. Study Materials (PYQs, PDF Books, Class Notes, Syllabi)
+    function isValidStudyMaterial(data) {
+      return isStringBounded(data.title, 1, 150) &&
+             isStringBounded(data.titleHi, 1, 150) &&
+             data.materialType in ['PYQ', 'PDF_BOOK', 'CLASS_NOTES', 'SYLLABUS'] &&
+             isStringBounded(data.examTag, 1, 60) &&
+             isStringBounded(data.subject, 1, 80) &&
+             (!('year' in data) || isStringBounded(data.year, 0, 20)) &&
+             (!('description' in data) || isStringBounded(data.description, 0, 600)) &&
+             isStringBounded(data.pdfUrl, 1, 500) &&
+             (!('fileSizeLabel' in data) || isStringBounded(data.fileSizeLabel, 0, 30)) &&
+             data.published is bool &&
+             isStringBounded(data.createdBy, 1, 128);
+    }
+
+    match /study_materials/{materialId} {
+      allow get: if isValidId(materialId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+      allow create: if isValidId(materialId) &&
+                       isAdmin() &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'titleHi', 'materialType', 'examTag', 'subject', 'pdfUrl', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'titleHi', 'materialType', 'examTag', 'subject', 'year', 'description', 'pdfUrl', 'fileSizeLabel', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidStudyMaterial(incoming());
+      allow update: if isValidId(materialId) &&
+                       isAdmin() &&
+                       isValidStudyMaterial(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isValidId(materialId) && isAdmin();
+    }
+
+    // 8. Daily Current Affairs
+    function isValidCurrentAffair(data) {
+      return isStringBounded(data.title, 1, 180) &&
+             isStringBounded(data.titleHi, 1, 180) &&
+             isStringBounded(data.summary, 1, 2000) &&
+             isStringBounded(data.summaryHi, 1, 2000) &&
+             isStringBounded(data.category, 1, 60) &&
+             isStringBounded(data.dateLabel, 1, 40) &&
+             data.published is bool &&
+             isStringBounded(data.createdBy, 1, 128);
+    }
+
+    match /current_affairs/{itemId} {
+      allow get: if isValidId(itemId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+      allow create: if isValidId(itemId) &&
+                       isAdmin() &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'titleHi', 'summary', 'summaryHi', 'category', 'dateLabel', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'titleHi', 'summary', 'summaryHi', 'category', 'dateLabel', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidCurrentAffair(incoming());
+      allow update: if isValidId(itemId) &&
+                       isAdmin() &&
+                       isValidCurrentAffair(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // 9. Job Alerts (Vacancies, Admit Cards, Answer Keys, Results)
+    function isValidJobAlert(data) {
+      return isStringBounded(data.title, 1, 180) &&
+             isStringBounded(data.titleHi, 1, 180) &&
+             isStringBounded(data.organization, 1, 120) &&
+             data.alertType in ['VACANCY', 'ADMIT_CARD', 'ANSWER_KEY', 'RESULT'] &&
+             isStringBounded(data.examTag, 1, 60) &&
+             (!('totalPosts' in data) || isStringBounded(data.totalPosts, 0, 40)) &&
+             (!('startDate' in data) || isStringBounded(data.startDate, 0, 40)) &&
+             isStringBounded(data.lastDate, 1, 40) &&
+             isStringBounded(data.eligibility, 1, 300) &&
+             (!('ageLimit' in data) || isStringBounded(data.ageLimit, 0, 100)) &&
+             (!('applicationFee' in data) || isStringBounded(data.applicationFee, 0, 200)) &&
+             (!('notificationPdfUrl' in data) || isStringBounded(data.notificationPdfUrl, 0, 500)) &&
+             (!('applyUrl' in data) || isStringBounded(data.applyUrl, 0, 500)) &&
+             data.published is bool &&
+             isStringBounded(data.createdBy, 1, 128);
+    }
+
+    match /job_alerts/{alertId} {
+      allow get: if isValidId(alertId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+      allow create: if isValidId(alertId) &&
+                       isAdmin() &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'titleHi', 'organization', 'alertType', 'examTag', 'lastDate', 'eligibility', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'titleHi', 'organization', 'alertType', 'examTag', 'totalPosts', 'startDate', 'lastDate', 'eligibility', 'ageLimit', 'applicationFee', 'notificationPdfUrl', 'applyUrl', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidJobAlert(incoming());
+      allow update: if isValidId(alertId) &&
+                       isAdmin() &&
+                       isValidJobAlert(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isValidId(alertId) && isAdmin();
+    }
+
+    // 10. Broadcast Notifications
+    function isValidNotification(data) {
+      return isStringBounded(data.title, 1, 150) &&
+             isStringBounded(data.titleHi, 1, 150) &&
+             isStringBounded(data.body, 1, 600) &&
+             isStringBounded(data.bodyHi, 1, 600) &&
+             data.category in ['EXAM', 'JOB', 'TEST', 'UPDATE', 'GENERAL'] &&
+             data.published is bool &&
+             isStringBounded(data.createdBy, 1, 128);
+    }
+
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+      allow create: if isValidId(notifId) &&
+                       isAdmin() &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'titleHi', 'body', 'bodyHi', 'category', 'published', 'createdBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['title', 'titleHi', 'body', 'bodyHi', 'category', 'published', 'createdBy', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidNotification(incoming());
+      allow update: if isValidId(notifId) &&
+                       isAdmin() &&
+                       isValidNotification(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+
+    // 11. Admission Enquiries (Join Us - PII isolated to owner & admin)
+    function isValidEnquiry(data) {
+      return isStringBounded(data.userId, 1, 128) &&
+             isStringBounded(data.studentName, 1, 80) &&
+             isStringBounded(data.mobile, 8, 20) &&
+             isStringBounded(data.email, 3, 120) &&
+             isStringBounded(data.qualification, 1, 100) &&
+             isStringBounded(data.examPreference, 1, 80) &&
+             (!('message' in data) || isStringBounded(data.message, 0, 800)) &&
+             data.status in ['NEW', 'CONTACTED', 'ADMITTED', 'CLOSED'] &&
+             (!('adminNote' in data) || isStringBounded(data.adminNote, 0, 500));
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(enquiryId) &&
+                       isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'NEW' &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'mobile', 'email', 'qualification', 'examPreference', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'mobile', 'email', 'qualification', 'examPreference', 'message', 'status', 'adminNote', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidEnquiry(incoming());
+      allow update: if isValidId(enquiryId) &&
+                       isAdmin() &&
+                       isValidEnquiry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    // 12. Payment Records (PII / billing isolated to owner & admin)
+    function isValidPayment(data) {
+      return isStringBounded(data.userId, 1, 128) &&
+             isStringBounded(data.studentName, 1, 80) &&
+             isStringBounded(data.seriesId, 1, 128) &&
+             isStringBounded(data.seriesTitle, 1, 150) &&
+             data.amountInr is int && data.amountInr >= 0 && data.amountInr <= 50000 &&
+             data.paymentMethod in ['UPI', 'CARD', 'NET_BANKING', 'WALLET'] &&
+             isStringBounded(data.transactionRef, 3, 120) &&
+             data.status in ['SUCCESS', 'FAILED', 'PENDING'];
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(paymentId) &&
+                       isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'seriesId', 'seriesTitle', 'amountInr', 'paymentMethod', 'transactionRef', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'seriesId', 'seriesTitle', 'amountInr', 'paymentMethod', 'transactionRef', 'status', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidPayment(incoming());
+      allow update: if isValidId(paymentId) && isAdmin() && isValidPayment(incoming()) && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    // 13. APK & AAB Release Metadata
+    function isValidAppRelease(data) {
+      return isStringBounded(data.versionName, 1, 30) &&
+             data.versionCode is int && data.versionCode >= 1 && data.versionCode <= 100000 &&
+             data.buildType in ['RELEASE_APK', 'DEBUG_APK', 'AAB'] &&
+             isStringBounded(data.fileSizeLabel, 1, 30) &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 0 &&
+             isStringBounded(data.releaseDate, 1, 40) &&
+             isStringBounded(data.whatsNew, 1, 1000) &&
+             (!('whatsNewHi' in data) || isStringBounded(data.whatsNewHi, 0, 1000)) &&
+             isStringBounded(data.downloadUrl, 1, 500) &&
+             (!('sha256' in data) || isStringBounded(data.sha256, 0, 128)) &&
+             data.published is bool &&
+             data.latest is bool &&
+             isStringBounded(data.createdBy, 1, 128);
+    }
+
+    match /app_releases/{releaseId} {
+      allow get: if isValidId(releaseId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+      allow create: if isValidId(releaseId) &&
+                       isAdmin() &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['versionName', 'versionCode', 'buildType', 'fileSizeLabel', 'fileSizeBytes', 'releaseDate', 'whatsNew', 'downloadUrl', 'published', 'latest', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['versionName', 'versionCode', 'buildType', 'fileSizeLabel', 'fileSizeBytes', 'releaseDate', 'whatsNew', 'whatsNewHi', 'downloadUrl', 'sha256', 'published', 'latest', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidAppRelease(incoming());
+      allow update: if isValidId(releaseId) &&
+                       isAdmin() &&
+                       isValidAppRelease(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isValidId(releaseId) && isAdmin();
+    }
+  }
+}

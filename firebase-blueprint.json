@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student account profile and learning preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Student full name" },
+        "email": { "type": "string", "description": "Student email address" },
+        "phone": { "type": "string", "description": "Student mobile number" },
+        "targetExam": { "type": "string", "description": "Target competitive exam" },
+        "qualification": { "type": "string", "description": "Highest qualification" },
+        "language": { "type": "string", "enum": ["hi", "en"], "description": "Preferred app language" },
+        "photoUrl": { "type": "string", "description": "Profile photo URL" },
+        "enrolledSeriesIds": { "type": "array", "description": "Unlocked test series IDs" },
+        "totalScore": { "type": "number", "description": "Cumulative marks across tests" },
+        "testsTaken": { "type": "integer", "description": "Total submitted tests" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "language", "enrolledSeriesIds", "totalScore", "testsTaken", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Role-based admin authorization entry",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+        "addedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "role", "addedBy", "createdAt"]
+    },
+    "TestSeries": {
+      "title": "TestSeries",
+      "description": "Competitive exam test series or quiz pack",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "titleHi": { "type": "string" },
+        "category": { "type": "string", "enum": ["PET", "WEEKLY_FREE", "PAID", "SUBJECT", "CHAPTER", "FULL_MOCK", "QUIZ"] },
+        "examTag": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionHi": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "marksPerQuestion": { "type": "number" },
+        "negativeMarking": { "type": "number" },
+        "questionCount": { "type": "integer" },
+        "paidSeries": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "titleHi", "category", "examTag", "priceInr", "durationMinutes", "marksPerQuestion", "negativeMarking", "questionCount", "paidSeries", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Bilingual MCQ question with 4 options and explanation",
+      "type": "object",
+      "properties": {
+        "seriesId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "questionText": { "type": "string" },
+        "questionTextHi": { "type": "string" },
+        "options": { "type": "array" },
+        "optionsHi": { "type": "array" },
+        "correctIndex": { "type": "integer" },
+        "explanation": { "type": "string" },
+        "explanationHi": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seriesId", "subject", "chapter", "questionText", "options", "correctIndex", "difficulty", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CustomTest": {
+      "title": "CustomTest",
+      "description": "Student-created custom practice test",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "examTag": { "type": "string" },
+        "subject": { "type": "string" },
+        "questionIds": { "type": "array" },
+        "durationMinutes": { "type": "integer" },
+        "negativeMarking": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "examTag", "subject", "questionIds", "durationMinutes", "negativeMarking", "createdAt", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Completed student test attempt and score breakdown",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "seriesId": { "type": "string" },
+        "seriesTitle": { "type": "string" },
+        "examTag": { "type": "string" },
+        "totalQuestions": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "wrongCount": { "type": "integer" },
+        "unattemptedCount": { "type": "integer" },
+        "marksPerQuestion": { "type": "number" },
+        "negativeMarking": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "maxMarks": { "type": "number" },
+        "percentage": { "type": "number" },
+        "timeTakenSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "seriesId", "seriesTitle", "examTag", "totalQuestions", "correctCount", "wrongCount", "unattemptedCount", "marksPerQuestion", "negativeMarking", "totalMarks", "maxMarks", "percentage", "timeTakenSeconds", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII student ranking entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "examTag": { "type": "string" },
+        "seriesId": { "type": "string" },
+        "seriesTitle": { "type": "string" },
+        "bestMarks": { "type": "number" },
+        "bestPercentage": { "type": "number" },
+        "testsCompleted": { "type": "integer" },
+        "publicVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "examTag", "seriesId", "seriesTitle", "bestMarks", "bestPercentage", "testsCompleted", "publicVisible", "updatedAt"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "PYQ papers, PDF books, class notes, and exam syllabi",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "titleHi": { "type": "string" },
+        "materialType": { "type": "string", "enum": ["PYQ", "PDF_BOOK", "CLASS_NOTES", "SYLLABUS"] },
+        "examTag": { "type": "string" },
+        "subject": { "type": "string" },
+        "year": { "type": "string" },
+        "description": { "type": "string" },
+        "pdfUrl": { "type": "string" },
+        "fileSizeLabel": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "titleHi", "materialType", "examTag", "subject", "pdfUrl", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CurrentAffair": {
+      "title": "CurrentAffair",
+      "description": "Daily current affairs and practice digest",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "titleHi": { "type": "string" },
+        "summary": { "type": "string" },
+        "summaryHi": { "type": "string" },
+        "category": { "type": "string" },
+        "dateLabel": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "titleHi", "summary", "summaryHi", "category", "dateLabel", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "JobAlert": {
+      "title": "JobAlert",
+      "description": "Government vacancy, admit card, answer key, and result alert",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "titleHi": { "type": "string" },
+        "organization": { "type": "string" },
+        "alertType": { "type": "string", "enum": ["VACANCY", "ADMIT_CARD", "ANSWER_KEY", "RESULT"] },
+        "examTag": { "type": "string" },
+        "totalPosts": { "type": "string" },
+        "startDate": { "type": "string" },
+        "lastDate": { "type": "string" },
+        "eligibility": { "type": "string" },
+        "ageLimit": { "type": "string" },
+        "applicationFee": { "type": "string" },
+        "notificationPdfUrl": { "type": "string" },
+        "applyUrl": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "titleHi", "organization", "alertType", "examTag", "lastDate", "eligibility", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Broadcast notifications from admin",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "titleHi": { "type": "string" },
+        "body": { "type": "string" },
+        "bodyHi": { "type": "string" },
+        "category": { "type": "string", "enum": ["EXAM", "JOB", "TEST", "UPDATE", "GENERAL"] },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "titleHi", "body", "bodyHi", "category", "published", "createdBy", "createdAt"]
+    },
+    "AdmissionEnquiry": {
+      "title": "AdmissionEnquiry",
+      "description": "Join Us admission enquiry submission",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "qualification": { "type": "string" },
+        "examPreference": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "CONTACTED", "ADMITTED", "CLOSED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "mobile", "email", "qualification", "examPreference", "status", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Course and paid test series payment transaction record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "seriesId": { "type": "string" },
+        "seriesTitle": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "CARD", "NET_BANKING", "WALLET"] },
+        "transactionRef": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED", "PENDING"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "seriesId", "seriesTitle", "amountInr", "paymentMethod", "transactionRef", "status", "createdAt"]
+    },
+    "AppRelease": {
+      "title": "AppRelease",
+      "description": "Signed APK and AAB version release metadata",
+      "type": "object",
+      "properties": {
+        "versionName": { "type": "string" },
+        "versionCode": { "type": "integer" },
+        "buildType": { "type": "string", "enum": ["RELEASE_APK", "DEBUG_APK", "AAB"] },
+        "fileSizeLabel": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "releaseDate": { "type": "string" },
+        "whatsNew": { "type": "string" },
+        "whatsNewHi": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "sha256": { "type": "string" },
+        "published": { "type": "boolean" },
+        "latest": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["versionName", "versionCode", "buildType", "fileSizeLabel", "fileSizeBytes", "releaseDate", "whatsNew", "downloadUrl", "published", "latest", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TimetableSlot": {
+      "title": "TimetableSlot",
+      "description": "Personal study schedule slot for student",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dayOfWeek": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "subject": { "type": "string" },
+        "topic": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dayOfWeek", "timeSlot", "subject", "topic", "completed", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student account profile"
+    },
+    "/users/{userId}/custom_tests/{testId}": {
+      "schema": { "$ref": "#/entities/CustomTest" },
+      "description": "Student custom tests"
+    },
+    "/users/{userId}/timetable/{slotId}": {
+      "schema": { "$ref": "#/entities/TimetableSlot" },
+      "description": "Student personal study timetable"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Role-based admin list"
+    },
+    "/test_series/{seriesId}": {
+      "schema": { "$ref": "#/entities/TestSeries" },
+      "description": "Published and draft test series"
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "MCQ question bank"
+    },
+    "/test_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Student test result records"
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public student leaderboard entries"
+    },
+    "/study_materials/{materialId}": {
+      "schema": { "$ref": "#/entities/StudyMaterial" },
+      "description": "PYQs, PDF books, class notes, and syllabi"
+    },
+    "/current_affairs/{itemId}": {
+      "schema": { "$ref": "#/entities/CurrentAffair" },
+      "description": "Daily current affairs feed"
+    },
+    "/job_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/JobAlert" },
+      "description": "Vacancies, admit cards, answer keys, and results"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Admin broadcast notifications"
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/AdmissionEnquiry" },
+      "description": "Join Us admission enquiries"
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Paid test series payment records"
+    },
+    "/app_releases/{releaseId}": {
+      "schema": { "$ref": "#/entities/AppRelease" },
+      "description": "Signed APK and AAB release versions"
+    }
+  }
+}

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R.J Coaching Classes — Admin Portal & APK Download</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <img src="./assets/logo.jpg" alt="R.J Coaching Logo" class="brand-logo" />
+      <div>
+        <h1>R.J COACHING CLASSES</h1>
+        <p class="tagline">Learn • Practice • Test • Succeed</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="toggleLangBtn" class="btn btn-outline">हिंदी / EN</button>
+      <button id="authActionBtn" class="btn btn-orange">Admin Sign In (Google)</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="founder-mini">
+        <img src="./assets/founder.jpg" alt="Director Photo" class="founder-avatar" />
+        <div>
+          <strong>R.J Coaching</strong>
+          <div class="muted">Mob: 8934926614</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Portal Navigation">
+        <button class="nav-item active" data-tab="apk-public">📱 Student APK Download</button>
+        <button class="nav-item admin-only" data-tab="overview">📊 Overview & Stats</button>
+        <button class="nav-item admin-only" data-tab="series">📝 Test Series</button>
+        <button class="nav-item admin-only" data-tab="questions">❓ Question Bank</button>
+        <button class="nav-item admin-only" data-tab="materials">📚 PDFs, Notes & PYQ</button>
+        <button class="nav-item admin-only" data-tab="jobs">📢 Job Alerts</button>
+        <button class="nav-item admin-only" data-tab="students">🎓 Students & Rankings</button>
+        <button class="nav-item admin-only" data-tab="enquiries">💬 Enquiries & Payments</button>
+        <button class="nav-item admin-only" data-tab="notifications">🔔 Push Notifications</button>
+        <button class="nav-item admin-only" data-tab="apk-admin">📦 APK Build & Release Center</button>
+        <button class="nav-item admin-only" data-tab="roles">🛡️ Admin Roles</button>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <div id="statusBanner" class="banner hidden"></div>
+
+      <!-- Public / Student APK Download Portal -->
+      <section id="tab-apk-public" class="tab-panel active">
+        <div class="hero-card">
+          <div class="hero-left">
+            <span class="badge-orange">Official Android App</span>
+            <h2>R.J Coaching Classes Android APK</h2>
+            <p>UPSSSC PET, SSC, Railway, UP Police, Lekhpal & Teaching Exams — Bilingual Test Series, Live Rank Calculator, PDF Books & Job Alerts.</p>
+            <div class="meta-chips">
+              <span class="chip">Version: <strong id="pubVersion">v1.0.0</strong></span>
+              <span class="chip">Size: <strong id="pubSize">24.8 MB</strong></span>
+              <span class="chip">Released: <strong id="pubDate">2026-12-12</strong></span>
+            </div>
+            <p id="pubWhatsNew" class="whats-new">Latest bilingual PET & SSC mock test engine with instant scorecard PDF export.</p>
+            <div class="cta-row">
+              <a id="pubDownloadBtn" href="./downloads/rj-coaching-classes-release.apk" download class="btn btn-orange btn-lg">
+                ⬇️ Download Android APK
+              </a>
+              <button id="copyApkLinkBtn" class="btn btn-outline-light">🔗 Share Download Link</button>
+            </div>
+          </div>
+          <div class="hero-right">
+            <img src="./assets/founder.jpg" alt="R.J Coaching Director" class="director-card-img" />
+            <div class="director-caption">
+              <strong>Director Helpline</strong>
+              <a href="tel:+918934926614">📞 8934926614</a>
+              <a href="https://wa.me/918934926614" target="_blank" rel="noopener">💬 WhatsApp Support</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Android APK Installation Instructions</h3>
+          <ol class="steps-list">
+            <li>Tap <strong>Download Android APK</strong> above to save <code>rj-coaching-classes-release.apk</code>.</li>
+            <li>Open your device <strong>Downloads</strong> folder or notification bar and tap the APK file.</li>
+            <li>If prompted, allow <em>Install unknown apps</em> for your browser or file manager.</li>
+            <li>Tap <strong>Install</strong>, then sign in with Google to access all 25 exam preparation sections.</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h3>Version History</h3>
+          <div id="publicReleaseHistory" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- Admin Overview -->
+      <section id="tab-overview" class="tab-panel">
+        <div class="section-head">
+          <h2>Application Statistics & Role-Based Dashboard</h2>
+          <span id="adminIdentityBadge" class="badge-blue">Not Signed In</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><span class="stat-val" id="statStudents">0</span><span class="stat-lbl">Students</span></div>
+          <div class="stat-card"><span class="stat-val" id="statSeries">0</span><span class="stat-lbl">Test Series</span></div>
+          <div class="stat-card"><span class="stat-val" id="statQuestions">0</span><span class="stat-lbl">MCQs</span></div>
+          <div class="stat-card"><span class="stat-val" id="statAttempts">0</span><span class="stat-lbl">Test Attempts</span></div>
+          <div class="stat-card"><span class="stat-val" id="statEnquiries">0</span><span class="stat-lbl">Enquiries</span></div>
+          <div class="stat-card"><span class="stat-val" id="statRevenue">₹0</span><span class="stat-lbl">Payments Total</span></div>
+        </div>
+      </section>
+
+      <!-- Admin Test Series -->
+      <section id="tab-series" class="tab-panel">
+        <h2>Manage Test Series (Free & Paid)</h2>
+        <form id="seriesForm" class="card form-grid">
+          <input type="text" id="sTitle" placeholder="Series Title (English) *" required />
+          <input type="text" id="sTitleHi" placeholder="सीरीज शीर्षक (हिंदी) *" required />
+          <select id="sCategory">
+            <option value="PET">PET</option>
+            <option value="WEEKLY_FREE">WEEKLY_FREE</option>
+            <option value="PAID">PAID</option>
+            <option value="SUBJECT">SUBJECT</option>
+            <option value="CHAPTER">CHAPTER</option>
+            <option value="FULL_MOCK">FULL_MOCK</option>
+            <option value="QUIZ">QUIZ</option>
+          </select>
+          <input type="text" id="sExamTag" value="UPSSSC PET" placeholder="Exam Tag *" required />
+          <input type="number" id="sDuration" value="60" min="1" max="300" placeholder="Duration (min)" required />
+          <input type="number" id="sNegMark" value="0.25" step="0.05" min="0" max="5" placeholder="Negative Marking" required />
+          <input type="number" id="sPrice" value="0" min="0" max="50000" placeholder="Price ₹ (0 = Free)" required />
+          <label class="checkbox-row"><input type="checkbox" id="sPaid" /> Paid Course</label>
+          <button type="submit" class="btn btn-blue">Save Test Series</button>
+        </form>
+        <div id="seriesList" class="list-stack"></div>
+      </section>
+
+      <!-- Admin Question Bank -->
+      <section id="tab-questions" class="tab-panel">
+        <h2>Question Bank Manager</h2>
+        <form id="questionForm" class="card form-grid">
+          <select id="qSeriesId" required></select>
+          <input type="text" id="qSubject" value="General Studies" placeholder="Subject *" required />
+          <input type="text" id="qChapter" value="General" placeholder="Chapter *" required />
+          <select id="qDifficulty">
+            <option value="EASY">EASY</option>
+            <option value="MEDIUM" selected>MEDIUM</option>
+            <option value="HARD">HARD</option>
+          </select>
+          <textarea id="qText" placeholder="Question (English) *" required></textarea>
+          <textarea id="qTextHi" placeholder="प्रश्न (हिंदी)"></textarea>
+          <input type="text" id="qOpt0" placeholder="Option A *" required />
+          <input type="text" id="qOpt1" placeholder="Option B *" required />
+          <input type="text" id="qOpt2" placeholder="Option C *" required />
+          <input type="text" id="qOpt3" placeholder="Option D *" required />
+          <select id="qCorrect">
+            <option value="0">Correct: A</option>
+            <option value="1">Correct: B</option>
+            <option value="2">Correct: C</option>
+            <option value="3">Correct: D</option>
+          </select>
+          <input type="text" id="qExp" placeholder="Explanation (English)" />
+          <input type="text" id="qExpHi" placeholder="व्याख्या (हिंदी)" />
+          <button type="submit" class="btn btn-blue">Add MCQ Question</button>
+        </form>
+        <div id="questionsList" class="list-stack"></div>
+      </section>
+
+      <!-- Admin Study Materials -->
+      <section id="tab-materials" class="tab-panel">
+        <h2>Upload PDF Books, Notes & PYQs</h2>
+        <form id="materialForm" class="card form-grid">
+          <input type="text" id="mTitle" placeholder="Title (English) *" required />
+          <input type="text" id="mTitleHi" placeholder="शीर्षक (हिंदी) *" required />
+          <select id="mType">
+            <option value="PDF_BOOK">PDF_BOOK</option>
+            <option value="CLASS_NOTES">CLASS_NOTES</option>
+            <option value="PYQ">PYQ</option>
+            <option value="SYLLABUS">SYLLABUS</option>
+          </select>
+          <input type="text" id="mExamTag" value="UPSSSC PET" placeholder="Exam Tag *" required />
+          <input type="text" id="mSubject" value="All Subjects" placeholder="Subject *" required />
+          <input type="url" id="mPdfUrl" placeholder="Direct PDF URL (https://...) *" required />
+          <input type="text" id="mSize" value="4.2 MB" placeholder="File Size Label" />
+          <button type="submit" class="btn btn-blue">Publish Material</button>
+        </form>
+        <div id="materialsList" class="list-stack"></div>
+      </section>
+
+      <!-- Admin Job Alerts -->
+      <section id="tab-jobs" class="tab-panel">
+        <h2>Publish Job Alerts, Admit Cards & Results</h2>
+        <form id="jobForm" class="card form-grid">
+          <input type="text" id="jTitle" placeholder="Alert Title (English) *" required />
+          <input type="text" id="jTitleHi" placeholder="शीर्षक (हिंदी) *" required />
+          <input type="text" id="jOrg" placeholder="Organization (e.g. UPSSSC / SSC) *" required />
+          <select id="jType">
+            <option value="VACANCY">VACANCY</option>
+            <option value="ADMIT_CARD">ADMIT_CARD</option>
+            <option value="ANSWER_KEY">ANSWER_KEY</option>
+            <option value="RESULT">RESULT</option>
+          </select>
+          <input type="text" id="jExamTag" value="UPSSSC PET" placeholder="Exam Tag *" required />
+          <input type="text" id="jLastDate" placeholder="Last Date (e.g. 2027-01-31) *" required />
+          <input type="text" id="jEligibility" placeholder="Eligibility *" required />
+          <input type="text" id="jAge" placeholder="Age Limit (e.g. 18-40 yrs)" />
+          <input type="text" id="jFee" placeholder="Application Fee" />
+          <input type="url" id="jPdfUrl" placeholder="Notification PDF URL" />
+          <input type="url" id="jApplyUrl" placeholder="Official Apply URL" />
+          <button type="submit" class="btn btn-blue">Publish Job Alert</button>
+        </form>
+        <div id="jobsList" class="list-stack"></div>
+      </section>
+
+      <!-- Students & Rankings -->
+      <section id="tab-students" class="tab-panel">
+        <h2>Students, Scores & Rankings</h2>
+        <div class="card">
+          <h3>Registered Students</h3>
+          <div id="studentsList" class="list-stack"></div>
+        </div>
+        <div class="card">
+          <h3>Recent Test Attempts</h3>
+          <div id="attemptsList" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- Enquiries & Payments -->
+      <section id="tab-enquiries" class="tab-panel">
+        <h2>Admission Enquiries & Payment History</h2>
+        <div class="card">
+          <h3>Admission Enquiries</h3>
+          <div id="enquiriesList" class="list-stack"></div>
+        </div>
+        <div class="card">
+          <h3>Course Payments</h3>
+          <div id="paymentsList" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section id="tab-notifications" class="tab-panel">
+        <h2>Broadcast Push Notification</h2>
+        <form id="notifForm" class="card form-grid">
+          <input type="text" id="nTitle" placeholder="Title (English) *" required />
+          <input type="text" id="nTitleHi" placeholder="शीर्षक (हिंदी) *" required />
+          <select id="nCategory">
+            <option value="EXAM">EXAM</option>
+            <option value="JOB">JOB</option>
+            <option value="TEST">TEST</option>
+            <option value="UPDATE">UPDATE</option>
+            <option value="GENERAL">GENERAL</option>
+          </select>
+          <textarea id="nBody" placeholder="Message (English) *" required></textarea>
+          <textarea id="nBodyHi" placeholder="संदेश (हिंदी) *" required></textarea>
+          <button type="submit" class="btn btn-orange">Send Notification Broadcast</button>
+        </form>
+      </section>
+
+      <!-- Admin APK Build & Release Center -->
+      <section id="tab-apk-admin" class="tab-panel">
+        <h2>APK Build, Signed Release, AAB & Distribution Center</h2>
+        <div class="card">
+          <h3>1. Build Android APK / Signed Release APK / App Bundle (AAB)</h3>
+          <p class="muted">Run these Gradle commands in the Android project root to generate signed deliverables, then publish the hosted URL below so students get an instant in-app update alert.</p>
+          <div class="cmd-grid">
+            <div class="cmd-box">
+              <strong>Build Debug APK</strong>
+              <code>./gradlew :app:assembleDebug</code>
+            </div>
+            <div class="cmd-box">
+              <strong>Build Signed Release APK</strong>
+              <code>./gradlew :app:assembleRelease</code>
+            </div>
+            <div class="cmd-box">
+              <strong>Generate Play Store AAB</strong>
+              <code>./gradlew :app:bundleRelease</code>
+            </div>
+          </div>
+        </div>
+
+        <form id="releaseForm" class="card form-grid">
+          <h3>2. Upload / Publish APK Release Metadata</h3>
+          <input type="text" id="rVersionName" value="1.0.1" placeholder="Version Name (e.g. 1.0.1) *" required />
+          <input type="number" id="rVersionCode" value="2" min="1" max="100000" placeholder="Version Code (integer) *" required />
+          <select id="rBuildType">
+            <option value="RELEASE_APK">RELEASE_APK</option>
+            <option value="DEBUG_APK">DEBUG_APK</option>
+            <option value="AAB">AAB</option>
+          </select>
+          <input type="text" id="rSizeLabel" value="24.8 MB" placeholder="APK Size Label *" required />
+          <input type="number" id="rSizeBytes" value="26004684" min="0" placeholder="Exact Size (Bytes)" required />
+          <input type="text" id="rDate" value="2026-12-12" placeholder="Release Date (YYYY-MM-DD) *" required />
+          <input type="url" id="rDownloadUrl" placeholder="Direct Signed APK Download URL (https://...) *" required />
+          <textarea id="rWhatsNew" placeholder="What's New (English) *" required></textarea>
+          <textarea id="rWhatsNewHi" placeholder="नया क्या है (हिंदी)"></textarea>
+          <label class="checkbox-row"><input type="checkbox" id="rLatest" checked /> Mark as Latest Student Update</label>
+          <button type="submit" class="btn btn-orange">Publish Update & Notify Students</button>
+        </form>
+
+        <div class="card">
+          <h3>3. Release History, Download & Share</h3>
+          <div id="adminReleasesList" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- Admin Roles -->
+      <section id="tab-roles" class="tab-panel">
+        <h2>Role-Based Admin Permissions</h2>
+        <form id="roleForm" class="card form-grid">
+          <input type="text" id="roleUid" placeholder="User Firebase UID *" required />
+          <input type="email" id="roleEmail" placeholder="Admin Email *" required />
+          <input type="text" id="roleName" placeholder="Full Name *" required />
+          <select id="roleType">
+            <option value="CONTENT_ADMIN">CONTENT_ADMIN</option>
+            <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+          </select>
+          <button type="submit" class="btn btn-blue">Grant Admin Role</button>
+        </form>
+        <div id="rolesList" class="list-stack"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

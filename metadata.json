@@ -1,0 +1,6 @@
+{
+  "name": "R.J Coaching Classes",
+  "description": "Competitive exam preparation platform for UPSSSC PET, SSC, Railway, Police, Lekhpal, and Teaching exams with live tests, study material, job alerts, and admin management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
