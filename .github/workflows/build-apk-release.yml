@@ -31,9 +31,17 @@ jobs:
         run: |
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           echo "Using Android SDK at: $SDK_DIR"
-          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-            "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.0.0" "platforms;android-36.1" || true
+          SDKMANAGER_BIN="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER_BIN" ] && [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER_BIN="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ -z "$SDKMANAGER_BIN" ] && [ -n "$SDK_DIR" ]; then
+            SDKMANAGER_BIN="$(find "$SDK_DIR" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          fi
+          if [ -n "$SDKMANAGER_BIN" ]; then
+            echo "Using sdkmanager: $SDKMANAGER_BIN"
+            yes | "$SDKMANAGER_BIN" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER_BIN" "platform-tools" "build-tools;36.0.0" "platforms;android-36" "platforms;android-36.1" || true
           fi
 
       - name: Set up Gradle 9.3.1
@@ -45,6 +53,7 @@ jobs:
         shell: bash
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
             echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > debug.keystore
@@ -65,13 +74,28 @@ jobs:
             echo "Generated fresh debug.keystore."
           fi
 
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ] && [ ! -f app/google-services.json ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json
+            echo "Restored app/google-services.json from secret."
+          fi
+
           ls -lh debug.keystore
+          ls -lh app/google-services.json 2>/dev/null || echo "Note: app/google-services.json not present in repo (WARN passthrough enabled)."
           keytool -list -v -keystore debug.keystore -storepass android | grep -E "SHA1:|SHA256:" || true
 
       - name: Build Debug APK and App Bundle (AAB)
         shell: bash
+        env:
+          GRADLE_OPTS: "-Xmx3g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
         run: |
-          gradle :app:assembleDebug :app:bundleDebug \
+          java -version
+          gradle --version
+          gradle :app:assembleDebug \
+            -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            --no-daemon \
+            --no-configuration-cache \
+            --stacktrace
+          gradle :app:bundleDebug \
             -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
             --no-daemon \
             --no-configuration-cache \
@@ -83,6 +107,7 @@ jobs:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GRADLE_OPTS: "-Xmx3g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
         run: |
           if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
